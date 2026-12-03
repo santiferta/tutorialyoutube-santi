@@ -45,6 +45,8 @@
                     <span class="badge bg-secondary">Stock: {{ product.quantity }}</span>
                 </div>
                 <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('products.detail', product_id=product._id) }}" 
+                       class="btn btn-outline-primary btn-sm">Ver</a>
                     <a href="{{ url_for('products.edit', product_id=product._id) }}" 
                        class="btn btn-outline-warning btn-sm">Editar</a>
                     <a href="{{ url_for('products.delete', product_id=product._id) }}" 

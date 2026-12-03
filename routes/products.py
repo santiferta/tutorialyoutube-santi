@@ -46,6 +46,13 @@ def new_product():
 
     return render_template('products/new.html')
 
+# HU-06: Vista de detalle individual del producto
+@products_bp.route('/<string:product_id>', methods=['GET'])
+def detail(product_id):
+    products = db['products']
+    product = products.find_one({'_id': ObjectId(product_id)})
+    return render_template('products/detail.html', product=product)
+
 # HU-04: Edición completa de producto por ObjectId
 @products_bp.route('/edit/<string:product_id>', methods=['GET', 'POST'])
 def edit(product_id):
