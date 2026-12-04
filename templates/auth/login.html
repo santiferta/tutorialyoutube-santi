@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center my-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="brand-badge mx-auto mb-3" style="width: 50px; height: 50px; font-size: 1.5rem;">
+                        <i class="bi bi-basket2-fill"></i>
+                    </div>
+                    <h3 class="fw-bold mb-1">Iniciar Sesión</h3>
+                    <p class="text-muted small">Accede como Staff para gestionar o como Cliente para comprar.</p>
+                </div>
+
+                <!-- Acceso rápido 1 clic para pruebas/presentación -->
+                <div class="bg-light p-3 rounded-3 border mb-4">
+                    <div class="small fw-bold text-muted text-uppercase mb-2 text-center">Acceso Rápido Demo (1 Clic)</div>
+                    <div class="d-grid gap-2 d-sm-flex">
+                        <a href="{{ url_for('auth.quick_login', role='staff') }}" class="btn btn-warning fw-semibold w-100 btn-sm">
+                            <i class="bi bi-shield-lock-fill me-1"></i> Entrar como Staff
+                        </a>
+                        <a href="{{ url_for('auth.quick_login', role='cliente') }}" class="btn btn-success fw-semibold w-100 btn-sm">
+                            <i class="bi bi-bag-check-fill me-1"></i> Entrar como Cliente
+                        </a>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Correo electrónico</label>
+                        <input type="email" name="email" class="form-control" placeholder="ejemplo@freshmarket.com" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Contraseña</label>
+                        <input type="password" name="password" class="form-control" placeholder="••••••" required>
+                    </div>
+                    <button type="submit" class="btn btn-brand w-100 py-2">Ingresar</button>
+                </form>
+
+                <div class="text-center mt-4 small text-muted">
+                    ¿No tienes cuenta? <a href="{{ url_for('auth.register') }}" class="text-success fw-semibold text-decoration-none">Regístrate aquí</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,58 +1,115 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-7">
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">Registrar Nuevo Producto</h4>
-            </div>
-            <div class="card-body">
+<div class="mb-3">
+    <a href="{{ url_for('products.list_products') }}" class="text-decoration-none text-muted fw-medium">
+        <i class="bi bi-arrow-left me-1"></i> Volver al catálogo
+    </a>
+</div>
+
+<div class="row g-4 align-items-start">
+    <!-- Formulario -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <h3 class="fw-bold mb-1">Registrar Nuevo Producto</h3>
+                <p class="text-muted small mb-4">Completa la ficha del artículo para guardarlo en MongoDB.</p>
+
                 <form action="{{ url_for('products.new_product') }}" method="POST">
                     <div class="mb-3">
-                        <label class="form-label">Nombre del Producto</label>
-                        <input type="text" name="name" class="form-control" placeholder="Ej. Aceite Fino 1L" required>
+                        <label class="form-label fw-semibold">Nombre del Producto</label>
+                        <input type="text" name="name" id="inputName" class="form-control" placeholder="Ej. Leche Pil Natural 1L" required>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Categoría</label>
-                            <select name="category" class="form-select" required>
-                                <option value="" selected disabled>Elige una categoría...</option>
+                            <label class="form-label fw-semibold">Categoría</label>
+                            <select name="category" id="inputCategory" class="form-select" required>
+                                <option value="" selected disabled>Selecciona una categoría...</option>
                                 <option value="Abarrotes">Abarrotes</option>
                                 <option value="Lácteos">Lácteos</option>
                                 <option value="Bebidas">Bebidas</option>
                                 <option value="Carnes y Embutidos">Carnes y Embutidos</option>
+                                <option value="Panadería">Panadería</option>
+                                <option value="Frutas y Verduras">Frutas y Verduras</option>
                                 <option value="Limpieza">Limpieza</option>
                             </select>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Precio (Bs.)</label>
-                            <input type="number" step="0.01" name="price" class="form-control" required>
+                            <label class="form-label fw-semibold">Precio (Bs.)</label>
+                            <input type="number" step="0.01" min="0" name="price" id="inputPrice" class="form-control" placeholder="0.00" required>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Stock</label>
-                            <input type="number" name="quantity" class="form-control" required>
+                            <label class="form-label fw-semibold">Stock</label>
+                            <input type="number" min="0" name="quantity" id="inputStock" class="form-control" placeholder="10" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Descripción</label>
-                        <textarea name="description" class="form-control" rows="2" placeholder="Breve descripción del producto..." required></textarea>
+                        <label class="form-label fw-semibold">Descripción</label>
+                        <textarea name="description" id="inputDesc" class="form-control" rows="3" placeholder="Detalles, presentación, marca o peso neto..." required></textarea>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">URL de la Imagen</label>
-                        <input type="url" name="image" class="form-control" placeholder="https://ejemplo.com/foto.jpg">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">URL de la Imagen</label>
+                        <input type="url" name="image" id="inputImage" class="form-control" placeholder="https://ejemplo.com/imagen.jpg">
+                        <div class="form-text">Si lo dejas vacío, se asignará una imagen de supermercado por defecto.</div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">
-                        <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">Cancelar</a>
-                        <button type="submit" class="btn btn-success">Guardar Producto</button>
+                        <a href="{{ url_for('products.list_products') }}" class="btn btn-light px-4 rounded-3">Cancelar</a>
+                        <button type="submit" class="btn btn-brand px-4">
+                            <i class="bi bi-check2-circle me-1"></i> Guardar Producto
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
+
+    <!-- Vista Previa en Vivo -->
+    <div class="col-lg-5">
+        <div class="text-muted small fw-bold text-uppercase mb-2">
+            <i class="bi bi-eye-fill me-1 text-success"></i> Vista previa en catálogo
+        </div>
+        <div class="card product-card shadow-sm">
+            <div class="product-img-wrapper">
+                <img id="previewImg" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80" alt="Vista previa">
+                <span class="category-pill" id="previewCategory">Categoría</span>
+                <span class="stock-pill bg-success text-white" id="previewStock">Stock: 0</span>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title fw-bold mb-1" id="previewName">Nombre del producto</h5>
+                <p class="card-text text-muted small mb-3" id="previewDesc">La descripción aparecerá aquí en tiempo real...</p>
+                <div class="pt-2 border-top">
+                    <span class="text-muted d-block" style="font-size: 0.72rem;">PRECIO UNITARIO</span>
+                    <span class="fs-4 fw-extrabold text-success" id="previewPrice">Bs. 0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<script>
+    const defaultImg = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80";
+    document.getElementById('inputName').addEventListener('input', e => {
+        document.getElementById('previewName').textContent = e.target.value || 'Nombre del producto';
+    });
+    document.getElementById('inputCategory').addEventListener('change', e => {
+        document.getElementById('previewCategory').textContent = e.target.value || 'Categoría';
+    });
+    document.getElementById('inputPrice').addEventListener('input', e => {
+        const val = parseFloat(e.target.value || 0).toFixed(2);
+        document.getElementById('previewPrice').textContent = `Bs. ${val}`;
+    });
+    document.getElementById('inputStock').addEventListener('input', e => {
+        document.getElementById('previewStock').textContent = `Stock: ${e.target.value || 0}`;
+    });
+    document.getElementById('inputDesc').addEventListener('input', e => {
+        document.getElementById('previewDesc').textContent = e.target.value || 'La descripción aparecerá aquí en tiempo real...';
+    });
+    document.getElementById('inputImage').addEventListener('input', e => {
+        document.getElementById('previewImg').src = e.target.value || defaultImg;
+    });
+</script>
 {% endblock %}

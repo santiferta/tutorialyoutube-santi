@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-1 rounded-pill mb-1">Panel Staff</span>
+        <h2 class="fw-bold mb-0">Historial de Ventas</h2>
+    </div>
+    <a href="{{ url_for('products.list_products') }}" class="btn btn-outline-secondary rounded-3">Volver al Inventario</a>
+</div>
+
+{% if orders %}
+<div class="row g-3">
+    {% for order in orders %}
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h6 class="fw-bold mb-0"><i class="bi bi-person-circle me-1 text-success"></i> {{ order.customer_name }}</h6>
+                        <small class="text-muted">{{ order.created_at }}</small>
+                    </div>
+                    <span class="badge bg-success fs-6">Bs. {{ "%.2f"|format(order.total) }}</span>
+                </div>
+                <ul class="list-group list-group-flush small">
+                    {% for item in order['items'] %}
+                    <li class="list-group-item px-0 d-flex justify-content-between">
+                        <span>{{ item.quantity }}x {{ item.name }}</span>
+                        <span class="fw-semibold">Bs. {{ "%.2f"|format(item.subtotal) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="bg-white border rounded-4 p-5 text-center shadow-sm">
+    <h5 class="fw-bold">Aún no hay ventas registradas</h5>
+    <p class="text-muted mb-0">Cuando un cliente confirme una compra, aparecerá aquí automáticamente.</p>
+</div>
+{% endif %}
+{% endblock %}

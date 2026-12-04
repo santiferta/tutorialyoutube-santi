@@ -1,8 +1,20 @@
-from flask import Flask, jsonify, redirect, url_for, request
+from flask import Flask, jsonify, redirect, url_for, request, session
 from routes.products import products_bp
+from routes.auth import auth_bp
+from routes.cart import cart_bp
 
 app = Flask(__name__)
+app.secret_key = 'supermercado_secret_key_pro'
+
 app.register_blueprint(products_bp)
+app.register_blueprint(auth_bp)
+app.register_blueprint(cart_bp)
+
+@app.context_processor
+def inject_cart_count():
+    cart = session.get('cart', {})
+    count = sum(int(q) for q in cart.values()) if isinstance(cart, dict) else 0
+    return dict(cart_count=count)
 
 @app.route('/')
 def home():

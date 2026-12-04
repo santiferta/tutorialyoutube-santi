@@ -1,56 +1,75 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('products.list_products') }}" class="text-decoration-none text-muted fw-medium">
+        <i class="bi bi-arrow-left me-1"></i> Volver al catálogo
+    </a>
+</div>
+
 <div class="row justify-content-center">
-    <div class="col-md-7">
-        <div class="card shadow-sm">
-            <div class="card-header bg-warning text-dark">
-                <h4 class="mb-0">Editar Producto</h4>
-            </div>
-            <div class="card-body">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-1 rounded-pill mb-1">Modo Edición</span>
+                        <h3 class="fw-bold mb-0">Editar Producto</h3>
+                    </div>
+                    <img id="editPreviewImg" src="{{ product.image }}" alt="{{ product.name }}" class="rounded-3 border" style="width: 72px; height: 72px; object-fit: cover;">
+                </div>
+
                 <form action="{{ url_for('products.edit', product_id=product._id) }}" method="POST">
                     <div class="mb-3">
-                        <label class="form-label">Nombre del Producto</label>
+                        <label class="form-label fw-semibold">Nombre del Producto</label>
                         <input type="text" name="name" class="form-control" value="{{ product.name }}" required>
                     </div>
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Categoría</label>
+                            <label class="form-label fw-semibold">Categoría</label>
                             <select name="category" class="form-select" required>
-                                {% set categorias = ['Abarrotes', 'Lácteos', 'Bebidas', 'Carnes y Embutidos', 'Limpieza'] %}
+                                {% set categorias = ['Abarrotes', 'Lácteos', 'Bebidas', 'Carnes y Embutidos', 'Panadería', 'Frutas y Verduras', 'Limpieza'] %}
                                 {% for cat in categorias %}
                                 <option value="{{ cat }}" {{ 'selected' if product.category == cat else '' }}>{{ cat }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Precio (Bs.)</label>
-                            <input type="number" step="0.01" name="price" class="form-control" value="{{ product.price }}" required>
+                            <label class="form-label fw-semibold">Precio (Bs.)</label>
+                            <input type="number" step="0.01" min="0" name="price" class="form-control" value="{{ product.price }}" required>
                         </div>
                         <div class="col-md-3 mb-3">
-                            <label class="form-label">Stock</label>
-                            <input type="number" name="quantity" class="form-control" value="{{ product.quantity }}" required>
+                            <label class="form-label fw-semibold">Stock</label>
+                            <input type="number" min="0" name="quantity" class="form-control" value="{{ product.quantity }}" required>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Descripción</label>
-                        <textarea name="description" class="form-control" rows="2" required>{{ product.description }}</textarea>
+                        <label class="form-label fw-semibold">Descripción</label>
+                        <textarea name="description" class="form-control" rows="3" required>{{ product.description }}</textarea>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">URL de la Imagen</label>
-                        <input type="url" name="image" class="form-control" value="{{ product.image }}">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">URL de la Imagen</label>
+                        <input type="url" name="image" id="editImageInput" class="form-control" value="{{ product.image }}">
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">
-                        <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">Cancelar</a>
-                        <button type="submit" class="btn btn-warning">Actualizar Producto</button>
+                        <a href="{{ url_for('products.list_products') }}" class="btn btn-light px-4 rounded-3">Cancelar</a>
+                        <button type="submit" class="btn btn-warning fw-semibold px-4 rounded-3">
+                            <i class="bi bi-save me-1"></i> Guardar Cambios
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    document.getElementById('editImageInput').addEventListener('input', e => {
+        if (e.target.value) document.getElementById('editPreviewImg').src = e.target.value;
+    });
+</script>
 {% endblock %}
