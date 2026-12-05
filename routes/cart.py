@@ -7,12 +7,34 @@ from decorators import login_required, staff_required
 cart_bp = Blueprint('cart', __name__, url_prefix='/cart')
 db = dbase.dbConnection()
 
+def get_user_cart_items(user_id):
+    """Obtiene el diccionario {product_id: qty} persistido en MongoDB."""
+    doc = db['carts'].find_one({'user_id': user_id})
+    return doc.get('items', {}) if doc else {}
+
+def save_user_cart_items(user_id, items):
+    """Persiste el estado del carrito en la colección 'carts' de MongoDB."""
+    db['carts'].update_one(
+        {'user_id': user_id},
+        {
+            '$set': {
+                'user_id': user_id,
+                'customer_name': session.get('user_name', 'Cliente'),
+                'items': items,
+                'updated_at': datetime.now().strftime('%d/%m/%Y %H:%M')
+            }
+        },
+        upsert=True
+    )
+
 @cart_bp.route('/')
 @login_required
 def view_cart():
-    cart = session.get('cart', {})
+    user_id = session.get('user_id')
+    cart = get_user_cart_items(user_id)
     items = []
     total = 0.0
+    cleaned_cart = {}
 
     for prod_id, qty in list(cart.items()):
         product = db['products'].find_one({'_id': ObjectId(prod_id)})
@@ -21,6 +43,7 @@ def view_cart():
             stock = int(product.get('quantity', 0))
             qty = min(int(qty), stock) if stock > 0 else 0
             if qty > 0:
+                cleaned_cart[prod_id] = qty
                 subtotal = round(price * qty, 2)
                 total += subtotal
                 items.append({
@@ -33,6 +56,9 @@ def view_cart():
                     'stock': stock,
                     'subtotal': subtotal
                 })
+
+    if cleaned_cart != cart:
+        save_user_cart_items(user_id, cleaned_cart)
 
     return render_template('cart/index.html', items=items, total=round(total, 2))
 
@@ -53,7 +79,8 @@ def add_to_cart(product_id):
         flash('Este producto está agotado.', 'warning')
         return redirect(url_for('products.list_products'))
 
-    cart = session.get('cart', {})
+    user_id = session.get('user_id')
+    cart = get_user_cart_items(user_id)
     current_qty = int(cart.get(product_id, 0))
     try:
         add_qty = max(1, int(request.form.get('quantity', 1)))
@@ -65,10 +92,9 @@ def add_to_cart(product_id):
         flash(f'Stock máximo alcanzado para "{product["name"]}" ({stock} disponibles).', 'warning')
     else:
         cart[product_id] = current_qty + add_qty
-        flash(f'Agregaste {add_qty}x "{product["name"]}" al carrito.', 'success')
+        flash(f'Agregaste {add_qty}x "{product["name"]}" a tu carrito persistente.', 'success')
 
-    session['cart'] = cart
-    session.modified = True
+    save_user_cart_items(user_id, cart)
     return redirect(request.referrer or url_for('products.list_products'))
 
 @cart_bp.route('/update/<string:product_id>', methods=['POST'])
@@ -78,8 +104,9 @@ def update_cart(product_id):
     if not product:
         return redirect(url_for('cart.view_cart'))
 
+    user_id = session.get('user_id')
     stock = int(product.get('quantity', 0))
-    cart = session.get('cart', {})
+    cart = get_user_cart_items(user_id)
     try:
         new_qty = int(request.form.get('quantity', 1))
     except ValueError:
@@ -94,25 +121,25 @@ def update_cart(product_id):
     else:
         cart[product_id] = new_qty
 
-    session['cart'] = cart
-    session.modified = True
+    save_user_cart_items(user_id, cart)
     return redirect(url_for('cart.view_cart'))
 
 @cart_bp.route('/remove/<string:product_id>', methods=['POST'])
 @login_required
 def remove_from_cart(product_id):
-    cart = session.get('cart', {})
+    user_id = session.get('user_id')
+    cart = get_user_cart_items(user_id)
     if product_id in cart:
         del cart[product_id]
-        session['cart'] = cart
-        session.modified = True
+        save_user_cart_items(user_id, cart)
         flash('Producto eliminado del carrito.', 'info')
     return redirect(url_for('cart.view_cart'))
 
 @cart_bp.route('/checkout', methods=['POST'])
 @login_required
 def checkout():
-    cart = session.get('cart', {})
+    user_id = session.get('user_id')
+    cart = get_user_cart_items(user_id)
     if not cart:
         flash('Tu carrito está vacío.', 'warning')
         return redirect(url_for('products.list_products'))
@@ -144,13 +171,12 @@ def checkout():
     if order_items:
         db['orders'].insert_one({
             'customer_name': session.get('user_name', 'Cliente'),
-            'user_id': session.get('user_id'),
+            'user_id': user_id,
             'items': order_items,
             'total': round(total, 2),
             'created_at': datetime.now().strftime('%d/%m/%Y %H:%M')
         })
-        session['cart'] = {}
-        session.modified = True
+        save_user_cart_items(user_id, {})
         flash(f'¡Compra confirmada por Bs. {total:.2f}! El stock en tienda se ha actualizado.', 'success')
 
     return redirect(url_for('products.list_products'))

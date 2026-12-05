@@ -8,7 +8,7 @@
     </a>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
     <div class="row g-0">
         <div class="col-md-5 bg-light">
             <img src="{{ product.image or 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80' }}"
@@ -18,9 +18,16 @@
             <div class="card-body p-4 p-md-5 d-flex flex-column h-100 justify-content-between">
                 <div>
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                        <span class="badge bg-success-subtle text-success fw-semibold px-3 py-2 rounded-pill">
-                            {{ product.category or 'General' }}
-                        </span>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-success-subtle text-success fw-semibold px-3 py-2 rounded-pill">
+                                {{ product.category or 'General' }}
+                            </span>
+                            {% if reviews %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill">
+                                <i class="bi bi-star-fill text-warning me-1"></i> {{ avg_rating }} ({{ reviews|length }})
+                            </span>
+                            {% endif %}
+                        </div>
                         {% if session.get('role') == 'staff' %}
                         <span class="text-muted small font-monospace">ObjectId: {{ product._id }}</span>
                         {% endif %}
@@ -69,6 +76,70 @@
                         {% endif %}
                     {% endif %}
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Módulo de Reseñas Anidadas en MongoDB -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-1"><i class="bi bi-chat-square-quote text-success me-2"></i>Dejar una Reseña</h5>
+                <p class="text-muted small mb-3">Se almacena como subdocumento embebido dentro del producto en MongoDB.</p>
+
+                {% if session.get('user_id') %}
+                <form action="{{ url_for('products.add_review', product_id=product._id) }}" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Calificación</label>
+                        <select name="rating" class="form-select">
+                            <option value="5" selected>⭐⭐⭐⭐⭐ (5 - Excelente)</option>
+                            <option value="4">⭐⭐⭐⭐ (4 - Muy bueno)</option>
+                            <option value="3">⭐⭐⭐ (3 - Normal)</option>
+                            <option value="2">⭐⭐ (2 - Regular)</option>
+                            <option value="1">⭐ (1 - Malo)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Tu opinión</label>
+                        <textarea name="comment" class="form-control" rows="3" placeholder="¿Qué te pareció la calidad o el precio de este producto?" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-brand w-100">Publicar Reseña</button>
+                </form>
+                {% else %}
+                <div class="alert alert-light border text-center mb-0">
+                    <p class="small text-muted mb-2">Inicia sesión para dejar tu comentario sobre este producto.</p>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-success btn-sm">Iniciar Sesión</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Opiniones de Clientes ({{ reviews|length }})</h5>
+                {% if reviews %}
+                    {% for rev in reviews %}
+                    <div class="py-3 {{ 'border-bottom' if not loop.last else '' }}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <strong class="text-dark">{{ rev.user_name }}</strong>
+                                <span class="badge bg-light text-muted border ms-1">{{ rev.role|upper }}</span>
+                            </div>
+                            <small class="text-muted">{{ rev.created_at }}</small>
+                        </div>
+                        <div class="text-warning small mb-1">
+                            {% for _ in range(rev.rating|int) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                        </div>
+                        <p class="text-muted small mb-0">{{ rev.comment }}</p>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted small mb-0">Todavía no hay reseñas para este producto. ¡Sé el primero en opinar!</p>
+                {% endif %}
             </div>
         </div>
     </div>

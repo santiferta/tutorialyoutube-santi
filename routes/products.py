@@ -1,8 +1,9 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from datetime import datetime
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from bson.objectid import ObjectId
 import database as dbase
 from product import Product
-from decorators import staff_required
+from decorators import staff_required, login_required
 
 products_bp = Blueprint('products', __name__, url_prefix='/products')
 db = dbase.dbConnection()
@@ -60,7 +61,9 @@ def new_product():
 
         if name and price and quantity and category:
             product = Product(name, price, quantity, category, description, image)
-            products.insert_one(product.toDBCollection())
+            doc = product.toDBCollection()
+            doc['reviews'] = []
+            products.insert_one(doc)
             flash(f'Producto "{name}" publicado en la tienda.', 'success')
             return redirect(url_for('products.list_products'))
         else:
@@ -75,7 +78,44 @@ def detail(product_id):
     if not product:
         flash('El producto solicitado no existe.', 'warning')
         return redirect(url_for('products.list_products'))
-    return render_template('products/detail.html', product=product)
+
+    reviews = product.get('reviews', [])
+    avg_rating = round(sum(int(r.get('rating', 5)) for r in reviews) / len(reviews), 1) if reviews else 0
+
+    return render_template(
+        'products/detail.html',
+        product=product,
+        reviews=list(reversed(reviews)),
+        avg_rating=avg_rating
+    )
+
+@products_bp.route('/<string:product_id>/review', methods=['POST'])
+@login_required
+def add_review(product_id):
+    comment = request.form.get('comment', '').strip()
+    try:
+        rating = max(1, min(5, int(request.form.get('rating', 5))))
+    except ValueError:
+        rating = 5
+
+    if not comment:
+        flash('Escribe un comentario antes de enviar tu reseña.', 'warning')
+        return redirect(url_for('products.detail', product_id=product_id))
+
+    review_doc = {
+        'user_name': session.get('user_name', 'Usuario'),
+        'role': session.get('role', 'cliente'),
+        'rating': rating,
+        'comment': comment,
+        'created_at': datetime.now().strftime('%d/%m/%Y %H:%M')
+    }
+
+    db['products'].update_one(
+        {'_id': ObjectId(product_id)},
+        {'$push': {'reviews': review_doc}}
+    )
+    flash('¡Gracias! Tu reseña se guardó en el documento del producto.', 'success')
+    return redirect(url_for('products.detail', product_id=product_id))
 
 @products_bp.route('/edit/<string:product_id>', methods=['GET', 'POST'])
 @staff_required
