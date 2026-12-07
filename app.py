@@ -2,19 +2,31 @@ from flask import Flask, jsonify, redirect, url_for, request, session
 from routes.products import products_bp
 from routes.auth import auth_bp
 from routes.cart import cart_bp
+import database as dbase
 
 app = Flask(__name__)
 app.secret_key = 'supermercado_secret_key_pro'
+db = dbase.dbConnection()
 
 app.register_blueprint(products_bp)
 app.register_blueprint(auth_bp)
 app.register_blueprint(cart_bp)
 
 @app.context_processor
-def inject_cart_count():
-    cart = session.get('cart', {})
-    count = sum(int(q) for q in cart.values()) if isinstance(cart, dict) else 0
-    return dict(cart_count=count)
+def inject_global_counters():
+    user_id = session.get('user_id')
+    role = session.get('role')
+    cart_count = 0
+    unread_notifs = 0
+
+    if user_id and role == 'cliente':
+        user_cart = db['carts'].find_one({'user_id': user_id})
+        items = user_cart.get('items', {}) if user_cart else {}
+        cart_count = sum(int(q) for q in items.values())
+    elif role == 'staff':
+        unread_notifs = db['notifications'].count_documents({'target_role': 'staff', 'read': False})
+
+    return dict(cart_count=cart_count, unread_notifs=unread_notifs)
 
 @app.route('/')
 def home():
