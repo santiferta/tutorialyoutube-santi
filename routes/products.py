@@ -47,6 +47,50 @@ def list_products():
         stats=stats
     )
 
+@products_bp.route('/analytics', methods=['GET'])
+@staff_required
+def analytics():
+    top_products_pipeline = [
+        {'$unwind': '$items'},
+        {'$group': {
+            '_id': '$items.name',
+            'total_units': {'$sum': '$items.quantity'},
+            'total_revenue': {'$sum': '$items.subtotal'},
+            'orders_count': {'$sum': 1}
+        }},
+        {'$sort': {'total_revenue': -1}},
+        {'$limit': 6}
+    ]
+    top_products = list(db['orders'].aggregate(top_products_pipeline))
+
+    category_pipeline = [
+        {'$group': {
+            '_id': {'$ifNull': ['$category', 'General']},
+            'product_count': {'$sum': 1},
+            'total_stock': {'$sum': {'$toInt': '$quantity'}},
+            'inventory_value': {'$sum': {'$multiply': [{'$toDouble': '$price'}, {'$toInt': '$quantity'}]}}
+        }},
+        {'$sort': {'inventory_value': -1}}
+    ]
+    category_stats = list(db['products'].aggregate(category_pipeline))
+
+    customer_pipeline = [
+        {'$group': {
+            '_id': '$customer_name',
+            'orders_count': {'$sum': 1},
+            'total_spent': {'$sum': '$total'}
+        }},
+        {'$sort': {'total_spent': -1}}
+    ]
+    customer_stats = list(db['orders'].aggregate(customer_pipeline))
+
+    return render_template(
+        'products/analytics.html',
+        top_products=top_products,
+        category_stats=category_stats,
+        customer_stats=customer_stats
+    )
+
 @products_bp.route('/new', methods=['GET', 'POST'])
 @staff_required
 def new_product():

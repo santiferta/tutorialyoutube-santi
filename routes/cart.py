@@ -8,12 +8,10 @@ cart_bp = Blueprint('cart', __name__, url_prefix='/cart')
 db = dbase.dbConnection()
 
 def get_user_cart_items(user_id):
-    """Obtiene el diccionario {product_id: qty} persistido en MongoDB."""
     doc = db['carts'].find_one({'user_id': user_id})
     return doc.get('items', {}) if doc else {}
 
 def save_user_cart_items(user_id, items):
-    """Persiste el estado del carrito en la colección 'carts' de MongoDB."""
     db['carts'].update_one(
         {'user_id': user_id},
         {
@@ -139,6 +137,7 @@ def remove_from_cart(product_id):
 @login_required
 def checkout():
     user_id = session.get('user_id')
+    customer_name = session.get('user_name', 'Cliente')
     cart = get_user_cart_items(user_id)
     if not cart:
         flash('Tu carrito está vacío.', 'warning')
@@ -146,6 +145,7 @@ def checkout():
 
     order_items = []
     total = 0.0
+    now_str = datetime.now().strftime('%d/%m/%Y %H:%M')
 
     for prod_id, qty in cart.items():
         product = db['products'].find_one({'_id': ObjectId(prod_id)})
@@ -156,28 +156,54 @@ def checkout():
                 price = float(product.get('price', 0))
                 subtotal = round(price * qty, 2)
                 total += subtotal
+                new_stock = stock - qty
                 order_items.append({
                     'product_id': prod_id,
                     'name': product['name'],
+                    'category': product.get('category', 'General'),
                     'price': price,
                     'quantity': qty,
                     'subtotal': subtotal
                 })
                 db['products'].update_one(
                     {'_id': ObjectId(prod_id)},
-                    {'$set': {'quantity': stock - qty}}
+                    {'$set': {'quantity': new_stock}}
                 )
 
+                # Notificación flexible de stock crítico en MongoDB
+                if new_stock <= 5:
+                    db['notifications'].insert_one({
+                        'target_role': 'staff',
+                        'type': 'stock_alert',
+                        'title': 'Alerta de Reposición',
+                        'message': f'"{product["name"]}" quedó con solo {new_stock} unidades en inventario.',
+                        'metadata': {'product_id': prod_id, 'remaining_stock': new_stock},
+                        'read': False,
+                        'created_at': now_str
+                    })
+
     if order_items:
-        db['orders'].insert_one({
-            'customer_name': session.get('user_name', 'Cliente'),
+        order_res = db['orders'].insert_one({
+            'customer_name': customer_name,
             'user_id': user_id,
             'items': order_items,
             'total': round(total, 2),
-            'created_at': datetime.now().strftime('%d/%m/%Y %H:%M')
+            'created_at': now_str
         })
+
+        # Notificación de nueva venta en MongoDB
+        db['notifications'].insert_one({
+            'target_role': 'staff',
+            'type': 'new_sale',
+            'title': 'Nueva Venta Registrada',
+            'message': f'{customer_name} realizó una compra por Bs. {total:.2f} ({len(order_items)} productos).',
+            'metadata': {'order_id': str(order_res.inserted_id), 'total': round(total, 2)},
+            'read': False,
+            'created_at': now_str
+        })
+
         save_user_cart_items(user_id, {})
-        flash(f'¡Compra confirmada por Bs. {total:.2f}! El stock en tienda se ha actualizado.', 'success')
+        flash(f'¡Compra confirmada por Bs. {total:.2f}! El stock y las notificaciones se actualizaron.', 'success')
 
     return redirect(url_for('products.list_products'))
 
@@ -186,3 +212,19 @@ def checkout():
 def list_orders():
     orders = list(db['orders'].find().sort('_id', -1))
     return render_template('cart/orders.html', orders=orders)
+
+@cart_bp.route('/notifications')
+@staff_required
+def list_notifications():
+    notifs = list(db['notifications'].find({'target_role': 'staff'}).sort('_id', -1))
+    return render_template('cart/notifications.html', notifications=notifs)
+
+@cart_bp.route('/notifications/mark-read', methods=['POST'])
+@staff_required
+def mark_notifications_read():
+    db['notifications'].update_many(
+        {'target_role': 'staff', 'read': False},
+        {'$set': {'read': True}}
+    )
+    flash('Todas las notificaciones fueron marcadas como leídas.', 'info')
+    return redirect(url_for('cart.list_notifications'))
