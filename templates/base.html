@@ -140,9 +140,25 @@
                     Tienda
                 </a>
 
+                <!-- Selector rápido de moneda Bs. / USD -->
+                <button id="currencyToggle" type="button" class="btn btn-outline-info btn-sm rounded-3 fw-semibold px-2" title="Cambiar moneda (1 USD = 6.96 Bs.)">
+                    <i class="bi bi-currency-exchange me-1"></i><span id="currencyLabel">Bs. (BOB)</span>
+                </button>
+
                 {% if session.get('role') == 'staff' %}
                     <a class="nav-link text-light fw-medium d-none d-md-inline" href="{{ url_for('cart.list_orders') }}">
                         <i class="bi bi-receipt me-1"></i> Ventas
+                    </a>
+                    <a class="nav-link text-light fw-medium d-none d-md-inline" href="{{ url_for('products.analytics') }}">
+                        <i class="bi bi-bar-chart-line me-1"></i> Reportes
+                    </a>
+                    <a href="{{ url_for('cart.list_notifications') }}" class="btn btn-outline-light btn-sm position-relative rounded-3 px-2" title="Notificaciones">
+                        <i class="bi bi-bell-fill"></i>
+                        {% if unread_notifs > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ unread_notifs }}
+                        </span>
+                        {% endif %}
                     </a>
                     <a class="btn btn-brand btn-sm" href="{{ url_for('products.new_product') }}">
                         <i class="bi bi-plus-lg me-1"></i> Nuevo Producto
@@ -193,7 +209,6 @@
         </div>
     </nav>
 
-    <!-- Mensajes Flash -->
     <div class="container mt-3">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -215,10 +230,48 @@
     <footer class="py-4 mt-5">
         <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small">
             <div><strong class="text-white">FreshMarket Pro</strong> — E-Commerce & Gestión de Inventario</div>
-            <div>Flask + MongoDB (<code class="text-success">dbb_products_app</code>) • Control de Acceso por Roles</div>
+            <div>Flask + MongoDB (<code class="text-success">dbb_products_app</code>) • Tasa referencial: 1 USD = 6.96 Bs.</div>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const RATE = 6.96;
+            const btn = document.getElementById('currencyToggle');
+            const label = document.getElementById('currencyLabel');
+            let current = localStorage.getItem('fm_currency') || 'BOB';
+
+            function applyCurrency(mode) {
+                label.textContent = mode === 'USD' ? '$ USD' : 'Bs. (BOB)';
+                const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                    if (!node.parentElement) continue;
+                    const parent = node.parentElement;
+                    if (!parent.dataset.origText && /Bs\.\s*\d+(\.\d+)?/.test(node.nodeValue)) {
+                        parent.dataset.origText = node.nodeValue;
+                    }
+                    if (parent.dataset.origText) {
+                        if (mode === 'USD') {
+                            node.nodeValue = parent.dataset.origText.replace(/Bs\.\s*(\d+(?:\.\d+)?)/g, (_, num) => {
+                                return '$ ' + (parseFloat(num) / RATE).toFixed(2) + ' USD';
+                            });
+                        } else {
+                            node.nodeValue = parent.dataset.origText;
+                        }
+                    }
+                }
+            }
+
+            btn.addEventListener('click', () => {
+                current = current === 'BOB' ? 'USD' : 'BOB';
+                localStorage.setItem('fm_currency', current);
+                applyCurrency(current);
+            });
+
+            if (current === 'USD') applyCurrency('USD');
+        })();
+    </script>
 </body>
 </html>
